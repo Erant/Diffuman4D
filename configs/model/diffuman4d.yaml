@@ -3,3 +3,4 @@ repo_id: "krahets/Diffuman4D"
 model_dir: "./models/models--krahets--Diffuman4D" # local model directory
 torch_dtype: "bf16" # use "fp16" if "bf16" is not supported by your GPU
 gpu_ids: null # use all GPUs if null
+vae_batch_size: 8 # batch size for VAE encoding/decoding, reduce to 2-4 for lower memory usage

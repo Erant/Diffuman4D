@@ -19,6 +19,7 @@ def load_pipelines(
     model_dir: str = "./models/krahets-Diffuman4D",
     torch_dtype: "str" = "bf16",
     gpu_ids: list[int] = None,
+    vae_batch_size: int = 8,
 ):
     if gpu_ids is None:
         gpu_ids = list(range(torch.cuda.device_count()))
@@ -43,7 +44,7 @@ def load_pipelines(
     # load models
     pipelines = []
     for gpu_id in gpu_ids:
-        pipeline = Diffuman4DPipeline.from_pretrained(model_dir, torch_dtype=torch_dtype)
+        pipeline = Diffuman4DPipeline.from_pretrained(model_dir, torch_dtype=torch_dtype, vae_batch_size=vae_batch_size)
         pipeline.to(f"cuda:{gpu_id}")
         pipeline.set_progress_bar_config(disable=True)
         pipelines.append(pipeline)

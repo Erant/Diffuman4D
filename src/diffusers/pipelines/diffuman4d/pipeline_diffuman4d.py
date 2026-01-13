@@ -72,7 +72,7 @@ def decode_vae(vae, latents, generator=None, batch_size=8):
     return images
 
 
-def encode_image_vae(vae, images, image_latents=None, dtype=None, device=None):
+def encode_image_vae(vae, images, image_latents=None, dtype=None, device=None, batch_size=8):
     dtype = vae.dtype if dtype is None else dtype
     device = vae.device if device is None else device
 
@@ -80,7 +80,7 @@ def encode_image_vae(vae, images, image_latents=None, dtype=None, device=None):
         if images is None:
             return None
         images = images.to(dtype=dtype, device=device)
-        image_latents = encode_vae(vae, images)
+        image_latents = encode_vae(vae, images, batch_size=batch_size)
     else:
         image_latents = image_latents.to(dtype=dtype, device=device)
 
@@ -132,12 +132,14 @@ class Diffuman4DPipeline(
         vae: AutoencoderKL,
         unet: UNetMultiviewConditionModel,
         scheduler: KarrasDiffusionSchedulers,
+        vae_batch_size: int = 8,
     ):
         super().__init__()
 
         self.register_modules(vae=vae, unet=unet, scheduler=scheduler)
         self.vae_scale_factor = 2 ** (len(self.vae.config.block_out_channels) - 1)
         self.image_processor = VaeImageProcessor(vae_scale_factor=self.vae_scale_factor)
+        self.vae_batch_size = vae_batch_size
 
     @property
     def guidance_scale(self):
@@ -211,6 +213,7 @@ class Diffuman4DPipeline(
             image_latents=pixel_values_latents,
             dtype=dtype,
             device=device,
+            batch_size=self.vae_batch_size,
         )
         num_frames, latent_dim, height, width = pixel_values_latents.shape
 
@@ -236,6 +239,7 @@ class Diffuman4DPipeline(
                 image_latents=skeletons_latents,
                 dtype=dtype,
                 device=device,
+                batch_size=self.vae_batch_size,
             )
 
         # conditional masks
@@ -278,7 +282,7 @@ class Diffuman4DPipeline(
         return timestep
 
     def post_process(self, latents, output_type="pt", generator=None):
-        images = decode_vae(self.vae, latents, generator=generator)
+        images = decode_vae(self.vae, latents, generator=generator, batch_size=self.vae_batch_size)
         images = self.image_processor.postprocess(
             images, output_type=output_type, do_denormalize=[True] * images.shape[0]
         )
